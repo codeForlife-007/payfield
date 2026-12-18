@@ -1,0 +1,47 @@
+export type Employee = {
+  id: number;
+  name: string;
+  workMode: string;
+  salaryType: string;
+  amount: number;
+};
+export type Attendance = {
+  employeeId: number;
+  name: string;
+  status: string | null;
+};
+export type Leave = {
+  id: number;
+  name: string;
+  leaveDate: string;
+  status: string;
+};
+export type Pay = Pick<Employee, "id" | "name" | "salaryType" | "amount"> & {
+  days: number;
+  gross: number;
+};
+export async function request<T = void>(
+  path: string,
+  method = "GET",
+  body?: unknown,
+): Promise<T> {
+  const response = await fetch("/api/" + path, {
+    method,
+    headers: body ? { "Content-Type": "application/json" } : {},
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => null);
+    throw new Error(
+      error?.detail ||
+        "Could not complete request. Check the API and try again.",
+    );
+  }
+  return method === "GET" ? response.json() : (undefined as T);
+}
+export type Save = (
+  path: string,
+  method: string,
+  body?: unknown,
+  form?: HTMLFormElement,
+) => Promise<void>;
