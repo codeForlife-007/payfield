@@ -23,6 +23,9 @@ services:
       SERVER_ADDRESS: 0.0.0.0
       DB_URL: jdbc:postgresql://db:5432/payroll
       DB_USER: payroll
+      PAYFIELD_ADMIN_EMAIL: ${PAYFIELD_ADMIN_EMAIL:-}
+      PAYFIELD_ADMIN_PASSWORD: ${PAYFIELD_ADMIN_PASSWORD:-}
+      PAYFIELD_SECURE_COOKIE: ${PAYFIELD_SECURE_COOKIE:-false}
       DB_PASSWORD: ${DB_PASSWORD}
   web:
     build: ./frontend

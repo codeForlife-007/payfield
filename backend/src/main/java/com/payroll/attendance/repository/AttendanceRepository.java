@@ -15,11 +15,11 @@ public class AttendanceRepository {
         this.db = db;
     }
 
-    public List<AttendanceEntry> list(LocalDate date) {
+    public List<AttendanceEntry> list(LocalDate date, Long owner) {
         return db.sql("""
             SELECT e.id AS employee_id, e.name, a.work_date, a.status FROM employee e
-            LEFT JOIN attendance a ON a.employee_id=e.id AND a.work_date=? ORDER BY e.id
-            """).param(date).query(AttendanceEntry.class).list();
+            LEFT JOIN attendance a ON a.employee_id=e.id AND a.work_date=? WHERE e.id=COALESCE(?, e.id) ORDER BY e.id
+            """).param(date).param(owner).query(AttendanceEntry.class).list();
     }
 
     public boolean isPresent(long employeeId, LocalDate date) {

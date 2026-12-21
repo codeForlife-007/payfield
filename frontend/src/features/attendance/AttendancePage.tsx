@@ -2,6 +2,7 @@ import { Table } from "../../shared/Table";
 import type { Attendance, Save } from "../../api";
 
 type Props = {
+  personal: boolean;
   date: string;
   setDate: (date: string) => void;
   attendance: Attendance[];
@@ -9,6 +10,7 @@ type Props = {
   empty: string;
 };
 export function AttendancePage({
+  personal,
   date,
   setDate,
   attendance,
@@ -27,31 +29,40 @@ export function AttendancePage({
           }}
         />
       </label>
-      <Table columns={["Employee", "Status", "Mark attendance"]} empty={empty}>
+      <Table
+        columns={
+          personal
+            ? ["Employee", "Status"]
+            : ["Employee", "Status", "Mark attendance"]
+        }
+        empty={empty}
+      >
         {attendance.map((a) => (
           <tr key={a.employeeId}>
             <td>{a.name}</td>
             <td>{a.status || "Unmarked"}</td>
-            <td>
-              {["Present", "Absent"].map((s) => (
-                <button
-                  key={s}
-                  onClick={() =>
-                    save(
-                      "attendance/" +
-                        a.employeeId +
-                        "?date=" +
-                        date +
-                        "&status=" +
-                        s.toUpperCase(),
-                      "PUT",
-                    )
-                  }
-                >
-                  {s}
-                </button>
-              ))}
-            </td>
+            {!personal && (
+              <td>
+                {["Present", "Absent"].map((s) => (
+                  <button
+                    key={s}
+                    onClick={() =>
+                      save(
+                        "attendance/" +
+                          a.employeeId +
+                          "?date=" +
+                          date +
+                          "&status=" +
+                          s.toUpperCase(),
+                        "PUT",
+                      )
+                    }
+                  >
+                    {s}
+                  </button>
+                ))}
+              </td>
+            )}
           </tr>
         ))}
       </Table>

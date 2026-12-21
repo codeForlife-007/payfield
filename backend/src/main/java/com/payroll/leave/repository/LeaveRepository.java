@@ -16,10 +16,10 @@ public class LeaveRepository {
         this.db = db;
     }
 
-    public List<LeaveRequest> list() {
+    public List<LeaveRequest> list(Long owner) {
         return db.sql("""
-            SELECT l.*, e.name FROM leave_request l JOIN employee e ON e.id=l.employee_id ORDER BY l.id DESC
-            """).query(LeaveRequest.class).list();
+            SELECT l.*, e.name FROM leave_request l JOIN employee e ON e.id=l.employee_id WHERE e.id=COALESCE(?, e.id) ORDER BY l.id DESC
+            """).param(owner).query(LeaveRequest.class).list();
     }
 
     public boolean isApproved(long employeeId, LocalDate date) {

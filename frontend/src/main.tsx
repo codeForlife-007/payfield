@@ -14,8 +14,32 @@ import {
 } from "./api";
 import "./style.css";
 
-const pages = ["Employees", "Attendance", "Leave", "Payroll"];
+import { useSyncExternalStore } from "react";
+import { Login } from "./features/auth/Login";
+import { Accounts } from "./features/auth/Accounts";
+import { logout, refresh, snapshot, subscribe, type Session } from "./session";
+
 function App() {
+  const session = useSyncExternalStore(subscribe, snapshot);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    refresh()
+      .catch(() => null)
+      .finally(() => setReady(true));
+  }, []);
+  if (!ready) return <main>Opening Payfield…</main>;
+  return session ? (
+    <Workspace key={session.email + session.role} session={session} />
+  ) : (
+    <Login />
+  );
+}
+function Workspace({ session }: { session: Session }) {
+  const personal = session.role === "EMPLOYEE";
+  const pages = personal
+    ? ["Attendance", "Leave", "Payroll"]
+    : ["Employees", "Attendance", "Leave", "Payroll"];
+  if (session.role === "ADMIN") pages.push("Accounts");
   const [page, setPage] = useState(pages[0]);
   const [date, setDate] = useState(today);
   const [month, setMonth] = useState(today.slice(0, 7));
@@ -30,7 +54,9 @@ function App() {
     let current = true;
     setBusy(true);
     Promise.all([
-      request<Employee[]>("employees"),
+      personal
+        ? Promise.resolve([] as Employee[])
+        : request<Employee[]>("employees"),
       request<Attendance[]>("attendance?date=" + date),
       request<Leave[]>("leaves"),
       request<Pay[]>("payroll?month=" + month),
@@ -87,13 +113,31 @@ function App() {
             </button>
           ))}
         </nav>
+        <div className="identity">
+          {session.email} · {session.role}{" "}
+          <button
+            onClick={() =>
+              logout().catch(() => setError("Sign out failed. Please retry."))
+            }
+          >
+            Sign out
+          </button>
+        </div>
       </header>
       <main>
         <small>PEOPLE OPERATIONS</small>
         <h1>{page}</h1>
         <section>
           <article>
-            Employees<b>{employees.length}</b>
+            {personal ? (
+              <>
+                Employee ID<b>#{session.employeeId}</b>
+              </>
+            ) : (
+              <>
+                Employees<b>{employees.length}</b>
+              </>
+            )}
           </article>
           <article>
             Pending leave
@@ -116,6 +160,7 @@ function App() {
           )}
           {page === "Attendance" && (
             <AttendancePage
+              personal={personal}
               date={date}
               setDate={setDate}
               attendance={attendance}
@@ -124,7 +169,15 @@ function App() {
             />
           )}
           {page === "Leave" && (
-            <LeavePage employees={employees} leaves={leaves} save={save} />
+            <LeavePage
+              personal={personal}
+              employees={personal ? pay : employees}
+              leaves={leaves}
+              save={save}
+            />
+          )}
+          {page === "Accounts" && session.role === "ADMIN" && (
+            <Accounts employees={employees} />
           )}
           {page === "Payroll" && (
             <PayrollPage

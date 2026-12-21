@@ -1,8 +1,13 @@
 import { Table } from "../../shared/Table";
 import type { Employee, Leave, Save } from "../../api";
 import { today } from "../../shared/format";
-type Props = { employees: Employee[]; leaves: Leave[]; save: Save };
-export function LeavePage({ employees, leaves, save }: Props) {
+type Props = {
+  personal: boolean;
+  employees: Pick<Employee, "name" | "id">[];
+  leaves: Leave[];
+  save: Save;
+};
+export function LeavePage({ personal, employees, leaves, save }: Props) {
   return (
     <>
       <form
@@ -35,7 +40,11 @@ export function LeavePage({ employees, leaves, save }: Props) {
         <button disabled={!employees.length}>Request leave</button>
       </form>
       <Table
-        columns={["Employee", "Date", "Status", "Review"]}
+        columns={
+          personal
+            ? ["Employee", "Date", "Status"]
+            : ["Employee", "Date", "Status", "Review"]
+        }
         empty="No leave requests yet."
       >
         {leaves.map((l) => (
@@ -43,25 +52,27 @@ export function LeavePage({ employees, leaves, save }: Props) {
             <td>{l.name}</td>
             <td>{l.leaveDate}</td>
             <td>{l.status}</td>
-            <td>
-              {l.status === "PENDING" &&
-                ["Approve", "Reject"].map((s) => (
-                  <button
-                    key={s}
-                    onClick={() =>
-                      save(
-                        "leaves/" +
-                          l.id +
-                          "?decision=" +
-                          (s === "Approve" ? "APPROVED" : "REJECTED"),
-                        "PATCH",
-                      )
-                    }
-                  >
-                    {s}
-                  </button>
-                ))}
-            </td>
+            {!personal && (
+              <td>
+                {l.status === "PENDING" &&
+                  ["Approve", "Reject"].map((s) => (
+                    <button
+                      key={s}
+                      onClick={() =>
+                        save(
+                          "leaves/" +
+                            l.id +
+                            "?decision=" +
+                            (s === "Approve" ? "APPROVED" : "REJECTED"),
+                          "PATCH",
+                        )
+                      }
+                    >
+                      {s}
+                    </button>
+                  ))}
+              </td>
+            )}
           </tr>
         ))}
       </Table>
