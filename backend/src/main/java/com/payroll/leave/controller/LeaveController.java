@@ -16,18 +16,18 @@ public class LeaveController {
         this.service = service;
     }
 
-    @GetMapping("/api/leaves")
+    @GetMapping("/api/v1/leaves")
     List<LeaveRequest> list() {
         return service.list();
     }
 
-    @PostMapping("/api/leaves")
+    @PostMapping("/api/v1/leaves")
     @ResponseStatus(CREATED)
     void apply(@RequestParam long employeeId, @RequestParam LocalDate date) {
         service.apply(employeeId, date);
     }
 
-    @PatchMapping("/api/leaves/{id}")
+    @PatchMapping("/api/v1/leaves/{id}")
     void decide(@PathVariable long id, @RequestParam Decision decision) {
         service.decide(id, decision);
     }

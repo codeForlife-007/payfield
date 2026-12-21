@@ -4,6 +4,7 @@ import com.payroll.attendance.dto.AttendanceEntry;
 import com.payroll.attendance.enums.AttendanceStatus;
 import java.time.LocalDate;
 import java.util.List;
+import com.payroll.auth.EmployeeScope;
 import com.payroll.employee.repository.EmployeeLock;
 import com.payroll.attendance.repository.AttendanceRepository;
 import com.payroll.leave.repository.LeaveRepository;
@@ -26,7 +27,7 @@ public class AttendanceService {
 
     @Transactional(readOnly = true)
     public List<AttendanceEntry> list(LocalDate date) {
-        return attendance.list(date);
+        return attendance.list(date, EmployeeScope.current());
     }
 
     @Transactional

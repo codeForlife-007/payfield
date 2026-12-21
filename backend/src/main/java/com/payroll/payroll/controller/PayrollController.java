@@ -14,7 +14,7 @@ public class PayrollController {
         this.service = service;
     }
 
-    @GetMapping("/api/payroll")
+    @GetMapping("/api/v1/payroll")
     List<Breakdown> preview(@RequestParam YearMonth month) {
         return service.preview(month);
     }

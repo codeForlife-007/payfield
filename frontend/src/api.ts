@@ -1,3 +1,4 @@
+import { authorized } from "./session";
 export type Employee = {
   id: number;
   name: string;
@@ -25,7 +26,7 @@ export async function request<T = void>(
   method = "GET",
   body?: unknown,
 ): Promise<T> {
-  const response = await fetch("/api/" + path, {
+  const response = await authorized(path, {
     method,
     headers: body ? { "Content-Type": "application/json" } : {},
     body: JSON.stringify(body),

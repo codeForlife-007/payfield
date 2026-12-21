@@ -24,5 +24,13 @@ jobs:
       - name: Check PostgreSQL deployment
         run: |
           export DB_PASSWORD=$(openssl rand -hex 24)
+          export PAYFIELD_ADMIN_EMAIL=ci@example.test
+          export PAYFIELD_ADMIN_PASSWORD=$(openssl rand -hex 24)
           docker compose up --build -d
-          curl --retry 20 --retry-all-errors --retry-delay 3 -fsS http://localhost:8088/api/employees
+          api=http://127.0.0.1:8088/api/v1
+          credentials=$(jq -nc '{email:env.PAYFIELD_ADMIN_EMAIL,password:env.PAYFIELD_ADMIN_PASSWORD}')
+          result=$(curl --retry 20 --retry-all-errors --retry-delay 3 -fsS \
+            -H 'Content-Type: application/json' -H 'X-Payfield: 1' -d "$credentials" "$api/auth/login")
+          token=$(jq -er .accessToken <<< "$result")
+          curl -fsS -H "Authorization: Bearer $token" "$api/employees" | jq -e 'type == "array"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$api/employees")" = 401

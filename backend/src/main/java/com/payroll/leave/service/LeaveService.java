@@ -4,6 +4,7 @@ import com.payroll.leave.dto.LeaveRequest;
 import com.payroll.leave.enums.Decision;
 import java.time.LocalDate;
 import java.util.List;
+import com.payroll.auth.EmployeeScope;
 import com.payroll.employee.repository.EmployeeLock;
 import com.payroll.attendance.repository.AttendanceRepository;
 import com.payroll.leave.repository.LeaveRepository;
@@ -26,11 +27,12 @@ public class LeaveService {
 
     @Transactional(readOnly = true)
     public List<LeaveRequest> list() {
-        return leaves.list();
+        return leaves.list(EmployeeScope.current());
     }
 
     @Transactional
     public void apply(long employeeId, LocalDate date) {
+        EmployeeScope.check(employeeId);
         leaves.insert(employeeId, date);
     }
 

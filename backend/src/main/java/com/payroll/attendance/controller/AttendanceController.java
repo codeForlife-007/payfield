@@ -15,12 +15,12 @@ public class AttendanceController {
         this.service = service;
     }
 
-    @GetMapping("/api/attendance")
+    @GetMapping("/api/v1/attendance")
     List<AttendanceEntry> list(@RequestParam LocalDate date) {
         return service.list(date);
     }
 
-    @PutMapping("/api/attendance/{id}")
+    @PutMapping("/api/v1/attendance/{id}")
     void mark(@PathVariable long id, @RequestParam LocalDate date, @RequestParam AttendanceStatus status) {
         service.mark(id, date, status);
     }
