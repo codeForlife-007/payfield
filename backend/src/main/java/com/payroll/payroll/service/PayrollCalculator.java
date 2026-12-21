@@ -1,4 +1,4 @@
-package com.payroll.payroll;
+package com.payroll.payroll.service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
