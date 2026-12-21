@@ -32,6 +32,21 @@ Open http://127.0.0.1:5173. The local profile stores H2 files in backend/data. T
 
 Set DB_PASSWORD in an untracked .env at the root, then run `docker compose up --build` and open http://127.0.0.1:8088. This uses an independent PostgreSQL volume. For a host API with the Compose database, start only db and run the backend with the postgres profile from backend/.
 
+## Employee directory cache
+
+Run `docker compose up -d redis` for a host backend. Full Compose startup also includes Redis. Port 6379 binds to loopback for local development. Redis runs without disk persistence and holds sensitive salary data. Use synthetic data locally.
+
+The Admin/HR directory endpoint checks authorization before reading the database-specific revision UUID. A hit avoids the employee list query. A miss loads ordered employee DTOs and caches JSON under `payfield:employees:<revision>` for 10 minutes (override with `PAYFIELD_DIRECTORY_TTL`). Each employee write must advance the revision in its transaction and publish EmployeeDirectory.Changed. After commit the listener evicts the old key. Late writes to old keys expire without affecting current reads. Direct SQL changes bypass this mechanism.
+
+With Redis offline, cache errors are logged and reads fall back to the database. The optional cache is excluded from readiness. For a local backend, sign in as Admin or HR and reload Employees twice, then inspect keys and counters in PowerShell.
+
+```powershell
+docker compose exec redis redis-cli --scan --pattern "payfield:employees:*"
+(Invoke-RestMethod http://127.0.0.1:9091/actuator/prometheus) -split "\n" | Select-String '^cache_gets_total.*employees'
+```
+
+DirectoryCacheTest uses an isolated Redis Testcontainer and skips when Docker is unavailable. The API tests deliberately target an unavailable Redis port to exercise database fallback.
+
 ## Layout and checks
 
 Backend packages under com.payroll and pages under frontend/src/features follow business capabilities. Shared UI lives under frontend/src/shared. The API owns attendance and leave conflicts. The database locks the employee during conflicting writes. Payroll is a read-only projection.

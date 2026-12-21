@@ -1,4 +1,13 @@
 services:
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
   db:
     image: postgres:17-alpine
     ports:
@@ -16,10 +25,13 @@ services:
   api:
     build: ./backend
     depends_on:
+      redis:
+        condition: service_started
       db:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: postgres
+      SPRING_DATA_REDIS_HOST: redis
       SERVER_ADDRESS: 0.0.0.0
       DB_URL: jdbc:postgresql://db:5432/payroll
       DB_USER: payroll
