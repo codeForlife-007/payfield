@@ -38,7 +38,7 @@ export async function request<T = void>(
         "Could not complete request. Check the API and try again.",
     );
   }
-  return method === "GET" ? response.json() : (undefined as T);
+  return method === "GET" || response.status === 202 ? response.json() : (undefined as T);
 }
 export type Save = (
   path: string,

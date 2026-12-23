@@ -69,3 +69,21 @@ POST employee JSON example
 ```json
 {"name":"Demo Employee","workMode":"OFFICE","salaryType":"MONTHLY","amount":30000}
 ```
+
+## Asynchronous payroll processing
+
+The payroll preview remains available at `GET /api/v1/payroll?month=YYYY-MM`.
+Use **Process payroll** on the Payroll page to submit a job.
+
+- `POST /api/v1/payroll/jobs?month=YYYY-MM` returns HTTP 202 and a job ID.
+- `GET /api/v1/payroll/jobs/{id}` returns the status and stored results.
+- Submission writes the job and an outbox record in one database transaction.
+- A scheduled relay publishes the job ID to Kafka and marks the outbox record published after broker acknowledgement.
+- The consumer locks the job row, calculates and stores results, then marks the job completed in the same transaction. Replayed events for completed jobs are ignored.
+- Status can be PENDING, PROCESSING, COMPLETED or FAILED. Processing and completion share a transaction, so clients generally observe PENDING followed by COMPLETED. Invalid calculation inputs mark a job FAILED. Infrastructure failures are retried.
+
+The calculation uses attendance and salary data at processing time. Results are stored for the job once completed.
+
+Run `docker compose up --build` from the repository root to start Kafka alongside the application. For a backend running on the host, Kafka is available at `localhost:29092`. Override `KAFKA_BOOTSTRAP_SERVERS` when needed.
+
+`PayrollKafkaTest` uses Testcontainers to verify publication, calculation and replay handling. Run `./mvnw verify` from `backend` with Docker running, or ` .\mvnw.cmd verify` on Windows.
