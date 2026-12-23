@@ -1,3 +1,4 @@
+import { PayrollRun } from "./PayrollRun";
 import { Table } from "../../shared/Table";
 import type { Pay } from "../../api";
 import { money } from "../../shared/format";
@@ -20,6 +21,7 @@ export function PayrollPage({ month, setMonth, pay, empty }: Props) {
           }}
         />
       </label>
+      <PayrollRun month={month} />
       <Table
         columns={["Employee", "Pay basis", "Rate", "Present days", "Gross pay"]}
         empty={empty}

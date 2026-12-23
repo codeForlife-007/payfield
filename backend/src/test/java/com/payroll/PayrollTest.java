@@ -59,4 +59,15 @@ class PayrollTest extends ApiTest {
         mvc.perform(get("/api/v1/payroll?month=2026-02").header("Authorization", admin)).andExpect(jsonPath("$[-1].gross").value(0));
         mvc.perform(get("/api/v1/payroll?month=2026-01").header("Authorization", admin)).andExpect(jsonPath("$[-1].gross").value(1000));
     }
+    @Test
+    void submitsAndReadsPayrollJob() throws Exception {
+        var response = mvc.perform(post("/api/v1/payroll/jobs?month=2026-01")
+            .header("Authorization", admin)).andExpect(status().isAccepted()).andReturn();
+        String id = new tools.jackson.databind.ObjectMapper()
+            .readTree(response.getResponse().getContentAsString()).get("id").asText();
+        mvc.perform(get("/api/v1/payroll/jobs/" + id).header("Authorization", admin))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("PENDING"))
+            .andExpect(jsonPath("$.month").value("2026-01"));
+    }
 }
