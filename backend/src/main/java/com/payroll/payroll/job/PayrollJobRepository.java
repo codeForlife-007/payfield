@@ -71,6 +71,10 @@ public class PayrollJobRepository {
             .param(id).update();
         db.sql("UPDATE payroll_outbox SET published=FALSE WHERE job_id=?").param(id).update();
     }
+    public double pendingCount() {
+        return db.sql("SELECT COUNT(*) FROM payroll_outbox WHERE published=FALSE")
+            .query(Long.class).single().doubleValue();
+    }
     public void published(String id) {
         db.sql("UPDATE payroll_outbox SET published=TRUE WHERE job_id=?").param(id).update();
     }

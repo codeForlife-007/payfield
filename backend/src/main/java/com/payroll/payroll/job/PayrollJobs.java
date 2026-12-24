@@ -19,10 +19,12 @@ public class PayrollJobs {
 
     private final PayrollJobRepository jobs;
     private final PayrollRepository payroll;
+    private final PayrollMetrics metrics;
 
-    public PayrollJobs(PayrollJobRepository jobs, PayrollRepository payroll) {
+    public PayrollJobs(PayrollJobRepository jobs, PayrollRepository payroll, PayrollMetrics metrics) {
         this.jobs = jobs;
         this.payroll = payroll;
+        this.metrics = metrics;
     }
 
     private String scope() {
@@ -45,8 +47,21 @@ public class PayrollJobs {
     // The row lock and result writes share a transaction. Replayed events are harmless.
     @Transactional
     public void process(String id) {
+        var sample = metrics.start();
+        String outcome = "skipped";
+        try {
+            outcome = processJob(id) ? "completed" : "skipped";
+        } catch (RuntimeException ex) {
+            outcome = "error";
+            throw ex;
+        } finally {
+            metrics.finish(sample, id, outcome);
+        }
+    }
+
+    private boolean processJob(String id) {
         var job = jobs.lock(id).orElseThrow(() -> new IllegalArgumentException("Unknown payroll job"));
-        if (!job.status().equals("PROCESSING")) return;
+        if (!job.status().equals("PROCESSING")) return false;
 
         YearMonth month = YearMonth.parse(job.month());
         Long employee = job.scope().equals("ALL") ? null : Long.valueOf(job.scope());
@@ -55,6 +70,7 @@ public class PayrollJobs {
                 input.days(), PayrollCalculator.gross(input.salaryType(), input.amount(), input.days())));
         }
         jobs.status(id, "COMPLETED");
+        return true;
     }
 
     @Transactional
@@ -62,11 +78,16 @@ public class PayrollJobs {
         var job = jobs.lock(id).orElseThrow(() -> new IllegalArgumentException("Unknown payroll job"));
         if ((job.status().equals("PENDING") || job.status().equals("PROCESSING")) && !jobs.startAttempt(id))
             throw new AttemptsExhausted();
+        if (job.status().equals("PENDING") || job.status().equals("PROCESSING")) metrics.attempt();
     }
 
     @Transactional
     public void fail(String id, String reason) {
-        if (jobs.lock(id).isPresent()) jobs.failed(id, reason);
+        var job = jobs.lock(id);
+        if (job.isPresent() && (job.get().status().equals("PENDING") || job.get().status().equals("PROCESSING"))) {
+            jobs.failed(id, reason);
+            metrics.failed();
+        }
     }
 
     @Transactional

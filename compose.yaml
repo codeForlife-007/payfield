@@ -57,6 +57,7 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       SPRING_DATA_REDIS_HOST: redis
       SERVER_ADDRESS: 0.0.0.0
+      MANAGEMENT_SERVER_ADDRESS: 0.0.0.0
       DB_URL: jdbc:postgresql://db:5432/payroll
       DB_USER: payroll
       PAYFIELD_ADMIN_EMAIL: ${PAYFIELD_ADMIN_EMAIL:-}
@@ -67,5 +68,20 @@ services:
     build: ./frontend
     depends_on: [api]
     ports: ["127.0.0.1:8088:80"]
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+  grafana:
+    image: grafana/grafana:12.1.0
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
 volumes:
   payroll-data:
+  grafana-data:

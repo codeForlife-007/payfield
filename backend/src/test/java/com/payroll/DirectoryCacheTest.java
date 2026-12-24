@@ -4,7 +4,9 @@ import com.payroll.employee.dto.CreateEmployeeRequest;
 import com.payroll.employee.enums.SalaryType;
 import com.payroll.employee.enums.WorkMode;
 import com.payroll.employee.repository.DirectoryRevision;
-import com.payroll.employee.repository.EmployeeRepository;
+import com.payroll.employee.service.EmployeeDirectory;
+import org.springframework.data.redis.cache.RedisCache;
+import org.springframework.data.redis.cache.RedisCacheManager;
 import com.payroll.employee.service.EmployeeService;
 import java.math.BigDecimal;
 import java.util.concurrent.TimeUnit;
@@ -16,14 +18,14 @@ import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactor
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+
 import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+
 
 @Testcontainers(disabledWithoutDocker = true)
 @SpringBootTest(properties = {
@@ -48,7 +50,7 @@ class DirectoryCacheTest {
     @Autowired TransactionTemplate transactions;
     @Autowired StringRedisTemplate cache;
     @Autowired LettuceConnectionFactory redisConnection;
-    @MockitoSpyBean EmployeeRepository employees;
+    @Autowired RedisCacheManager cacheManager;
 
     @BeforeEach
     void verifyRedisConnection() {
@@ -70,10 +72,14 @@ class DirectoryCacheTest {
     void directoryCachesTypedResponsesAndOnlyInvalidatesOnCommit() {
         create("Alice");
         String key = "payfield:employees:" + revision.current();
+        var directoryCache = (RedisCache) cacheManager.getCache(EmployeeDirectory.CACHE);
+        long initialMisses = directoryCache.getStatistics().getMisses();
+        long initialHits = directoryCache.getStatistics().getHits();
         var first = service.list();
         assertEquals("Alice", first.get(0).name());
         assertEquals(first, service.list());
-        verify(employees, times(1)).findAllByOrderByIdAsc();
+        assertEquals(initialMisses + 1, directoryCache.getStatistics().getMisses(), "First read must miss");
+        assertEquals(initialHits + 1, directoryCache.getStatistics().getHits(), "Repeated read must hit");
         long seconds = cache.getExpire(key, TimeUnit.SECONDS);
         assertTrue(seconds > 0 && seconds <= 600);
 
@@ -83,11 +89,12 @@ class DirectoryCacheTest {
         });
         assertTrue(cache.hasKey(key));
         assertEquals(first, service.list());
-        verify(employees, times(1)).findAllByOrderByIdAsc();
+        assertEquals(initialMisses + 1, directoryCache.getStatistics().getMisses(), "Rollback must preserve cache");
+        assertEquals(initialHits + 2, directoryCache.getStatistics().getHits(), "Read after rollback must hit");
 
         create("Bob");
         assertFalse(cache.hasKey(key));
         assertEquals(2, service.list().size());
-        verify(employees, times(2)).findAllByOrderByIdAsc();
+        assertEquals(initialMisses + 2, directoryCache.getStatistics().getMisses(), "Committed change must cause a miss");
     }
 }
