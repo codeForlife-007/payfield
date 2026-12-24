@@ -38,6 +38,7 @@ class PayrollKafkaTest {
         properties.add("spring.kafka.bootstrap-servers", kafka::getBootstrapServers);
     }
 
+    @Autowired io.micrometer.core.instrument.MeterRegistry meters;
     @Autowired PayrollJobRepository repository;
     @Autowired PayrollJobs worker;
     @Autowired TransactionTemplate transactions;
@@ -57,6 +58,8 @@ class PayrollKafkaTest {
         var result = repository.find(id, "ALL").orElseThrow().results();
         assertEquals(1, result.size());
         assertEquals(new BigDecimal("1000.00"), result.get(0).gross());
+        assertTrue(meters.get("payfield.payroll.processing").tag("outcome", "completed").timer().count() > 0);
+        assertNotNull(meters.find("payfield.payroll.outbox.pending").gauge());
     }
     @Test
     void failedJobIsDeadLetteredAndCanBeReprocessed() {

@@ -100,3 +100,15 @@ Use **Retry job** on the Payroll screen after correcting the underlying data. Th
 - Preserve salary, attendance and calculation snapshots for historical jobs.
 - Evaluate salary history and payroll periods before introducing uniqueness rules for finalized payroll.
 - Add migration and regression tests for historical results when implementing this feature.
+## Observability stack
+
+Run docker compose up --build -d to start Payfield, Prometheus and Grafana.
+
+- Prometheus: http://localhost:9090
+- Grafana: http://localhost:3000
+- Open the provisioned Payfield overview dashboard in Grafana.
+- In Prometheus, query up{job="payfield-api"} to verify scraping.
+- Payroll metrics include attempts, failed jobs, processing duration and pending outbox records. Structured JSON logs include the payroll job ID and outcome.
+- The API management endpoint is available inside Compose on port 9091. A host-run API uses its local management address.
+
+The dashboard uses a 15-second scrape interval. Generate payroll activity to populate processing charts.
