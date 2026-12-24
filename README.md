@@ -87,3 +87,16 @@ The calculation uses attendance and salary data at processing time. Results are 
 Run `docker compose up --build` from the repository root to start Kafka alongside the application. For a backend running on the host, Kafka is available at `localhost:29092`. Override `KAFKA_BOOTSTRAP_SERVERS` when needed.
 
 `PayrollKafkaTest` uses Testcontainers to verify publication, calculation and replay handling. Run `./mvnw verify` from `backend` with Docker running, or ` .\mvnw.cmd verify` on Windows.
+### Payroll processing reliability
+
+The worker records each processing attempt. Kafka retries a failed delivery twice with a two-second delay, then publishes it to `payfield.payroll.requested.DLT` and marks the job FAILED. Some non-retryable exceptions can go directly to the dead-letter topic.
+
+Use **Retry job** on the Payroll screen after correcting the underlying data. The retry endpoint resets the failed job and its outbox entry so the worker can process it again. The dead-letter record remains available for inspection.
+
+`POST /api/v1/payroll/jobs/{id}/retry` returns HTTP 202 for a failed job. A job can show PROCESSING while a delivery is being retried. A worker restart can resume processing on redelivery.
+### Payroll result data modeling (planned)
+
+- Review payroll result normalization and employee references.
+- Preserve salary, attendance and calculation snapshots for historical jobs.
+- Evaluate salary history and payroll periods before introducing uniqueness rules for finalized payroll.
+- Add migration and regression tests for historical results when implementing this feature.

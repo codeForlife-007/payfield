@@ -13,6 +13,10 @@ import static org.springframework.http.HttpStatus.NOT_FOUND;
 
 @Service
 public class PayrollJobs {
+    public static class AttemptsExhausted extends RuntimeException {
+        public AttemptsExhausted() { super("Payroll processing attempts exhausted"); }
+    }
+
     private final PayrollJobRepository jobs;
     private final PayrollRepository payroll;
 
@@ -42,8 +46,8 @@ public class PayrollJobs {
     @Transactional
     public void process(String id) {
         var job = jobs.lock(id).orElseThrow(() -> new IllegalArgumentException("Unknown payroll job"));
-        if (!job.status().equals("PENDING")) return;
-        jobs.status(id, "PROCESSING");
+        if (!job.status().equals("PROCESSING")) return;
+
         YearMonth month = YearMonth.parse(job.month());
         Long employee = job.scope().equals("ALL") ? null : Long.valueOf(job.scope());
         for (var input : payroll.loadInputs(month.atDay(1), month.atEndOfMonth(), employee)) {
@@ -54,8 +58,23 @@ public class PayrollJobs {
     }
 
     @Transactional
-    public void fail(String id) {
-        var job = jobs.lock(id).orElseThrow();
-        if (job.status().equals("PENDING")) jobs.status(id, "FAILED");
+    public void start(String id) {
+        var job = jobs.lock(id).orElseThrow(() -> new IllegalArgumentException("Unknown payroll job"));
+        if ((job.status().equals("PENDING") || job.status().equals("PROCESSING")) && !jobs.startAttempt(id))
+            throw new AttemptsExhausted();
+    }
+
+    @Transactional
+    public void fail(String id, String reason) {
+        if (jobs.lock(id).isPresent()) jobs.failed(id, reason);
+    }
+
+    @Transactional
+    public void retry(String id) {
+        var job = jobs.find(id, scope()).orElseThrow(() -> new ResponseStatusException(NOT_FOUND));
+        var locked = jobs.lock(id).orElseThrow(() -> new ResponseStatusException(NOT_FOUND));
+        if (!locked.status().equals("FAILED"))
+            throw new ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT, "Only failed jobs can be retried");
+        jobs.reset(id);
     }
 }
