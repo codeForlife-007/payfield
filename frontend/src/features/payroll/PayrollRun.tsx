@@ -2,13 +2,14 @@ import { useEffect, useState } from "react";
 import { request, type Pay } from "../../api";
 import { money } from "../../shared/format";
 
-type Job = { id: string; month: string; status: string; results: Pay[] };
+type Job = { id: string; month: string; status: string; attempts: number; failureReason: string | null; results: Pay[] };
 
 export function PayrollRun({ month }: { month: string }) {
   const [id, setId] = useState("");
   const [job, setJob] = useState<Job | null>(null);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [pollRevision, setPollRevision] = useState(0);
 
   useEffect(() => {
     setId("");
@@ -37,7 +38,7 @@ export function PayrollRun({ month }: { month: string }) {
     }
     void poll();
     return () => { active = false; clearTimeout(timer); };
-  }, [id]);
+  }, [id, pollRevision]);
 
   async function submit() {
     setSubmitting(true);
@@ -53,16 +54,55 @@ export function PayrollRun({ month }: { month: string }) {
     }
   }
 
+  async function retry() {
+    setSubmitting(true);
+    setError("");
+    try {
+      await request("payroll/jobs/" + id + "/retry", "POST");
+      setJob(null);
+      setPollRevision((n) => n + 1);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
   return (
-    <div>
+    <div className="payroll-run">
       <button disabled={submitting || (!!id && (!job || !["COMPLETED", "FAILED"].includes(job.status)))}
         onClick={() => void submit()}>
         {submitting ? "Submitting…" : "Process payroll"}
       </button>
       {error && <p role="alert">{error}</p>}
-      {id && <p role="status">Job {id} · {job?.status ?? "Loading"}</p>}
-      {job?.status === "COMPLETED" && (
-        <p>Processed {job.results.length} employees · Gross total {money.format(job.results.reduce((sum, row) => sum + row.gross, 0))}</p>
+      {id && (
+        <div className="payroll-run-result">
+          <div role="status" className="payroll-run-status">
+            {job?.status === "COMPLETED" ? "Payroll completed" :
+              job?.status === "FAILED" ? "Payroll failed" :
+              job?.status === "PENDING" ? "Waiting to process" :
+              job?.status === "PROCESSING" ? "Processing payroll" : "Loading payroll status"}
+          </div>
+          {job?.status === "COMPLETED" && (
+            <dl className="payroll-run-summary">
+              <div><dt>Employees processed</dt><dd>{job.results.length}</dd></div>
+              <div><dt>Gross total</dt><dd>{money.format(job.results.reduce((sum, row) => sum + row.gross, 0))}</dd></div>
+            </dl>
+          )}
+          {job?.status === "FAILED" && (
+            <div>
+              <p>{job.failureReason ?? "Processing failed"}</p>
+              <button disabled={submitting} onClick={() => void retry()}>Retry job</button>
+            </div>
+          )}
+          <details className="payroll-run-details">
+            <summary>Job details</summary>
+            <dl>
+              <dt>Job ID</dt><dd>{id}</dd>
+              {job && <><dt>Month</dt><dd>{job.month}</dd>
+                <dt>Attempts</dt><dd>{job.attempts}</dd></>}
+            </dl>
+          </details>
+        </div>
       )}
     </div>
   );

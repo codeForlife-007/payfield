@@ -216,3 +216,18 @@ p[role="alert"] {
 .login button {
   padding: 14px;
 }
+
+.payroll-run .payroll-run-result {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid #d6e4dd;
+  border-radius: 10px;
+  background: #f7faf8;
+}
+.payroll-run .payroll-run-status { font-weight: 700; color: #106452; }
+.payroll-run .payroll-run-summary { display: flex; flex-wrap: wrap; gap: 24px; margin: 12px 0; }
+.payroll-run .payroll-run-summary dt, .payroll-run .payroll-run-details dt { color: #53635f; font-size: 13px; }
+.payroll-run .payroll-run-summary dd { margin: 4px 0 0; font-size: 20px; font-weight: 700; }
+.payroll-run .payroll-run-details { margin-top: 12px; }
+.payroll-run .payroll-run-details summary { cursor: pointer; color: #47625a; }
+.payroll-run .payroll-run-details dd { margin: 3px 0 8px; overflow-wrap: anywhere; }

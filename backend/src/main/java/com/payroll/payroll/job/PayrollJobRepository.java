@@ -13,7 +13,7 @@ public class PayrollJobRepository {
 
     public PayrollJobRepository(JdbcClient db) { this.db = db; }
 
-    public record Job(String id, String month, String status, List<Breakdown> results) {}
+    public record Job(String id, String month, String status, int attempts, String failureReason, List<Breakdown> results) {}
     public record LockedJob(String id, String month, String scope, String status) {}
 
     public void insert(String id, YearMonth month, String scope) {
@@ -29,9 +29,9 @@ public class PayrollJobRepository {
     }
 
     public Optional<Job> find(String id, String scope) {
-        return db.sql("SELECT id,pay_month,status FROM payroll_job WHERE id=? AND scope_key=?")
+        return db.sql("SELECT id,pay_month,status,attempts,failure_reason FROM payroll_job WHERE id=? AND scope_key=?")
             .param(id).param(scope).query((rs, n) -> new Job(rs.getString(1), rs.getString(2),
-                rs.getString(3), results(id))).optional();
+                rs.getString(3), rs.getInt(4), rs.getString(5), results(id))).optional();
     }
 
     private List<Breakdown> results(String id) {
@@ -56,6 +56,21 @@ public class PayrollJobRepository {
             .query(String.class).optional();
     }
 
+    public boolean startAttempt(String id) {
+        return db.sql("UPDATE payroll_job SET status='PROCESSING', attempts=attempts+1, cycle_attempts=cycle_attempts+1 WHERE id=? AND status IN ('PENDING','PROCESSING') AND cycle_attempts < 3")
+            .param(id).update() == 1;
+    }
+
+    public void failed(String id, String reason) {
+        db.sql("UPDATE payroll_job SET status='FAILED', failure_reason=?, completed_at=CURRENT_TIMESTAMP WHERE id=? AND status IN ('PENDING','PROCESSING')")
+            .param(reason).param(id).update();
+    }
+
+    public void reset(String id) {
+        db.sql("UPDATE payroll_job SET status='PENDING', failure_reason=NULL, completed_at=NULL, cycle_attempts=0 WHERE id=?")
+            .param(id).update();
+        db.sql("UPDATE payroll_outbox SET published=FALSE WHERE job_id=?").param(id).update();
+    }
     public void published(String id) {
         db.sql("UPDATE payroll_outbox SET published=TRUE WHERE job_id=?").param(id).update();
     }

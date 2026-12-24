@@ -20,6 +20,11 @@ public class PayrollJobsController {
         return ResponseEntity.accepted().body(new Submitted(jobs.submit(month)));
     }
 
+    @PostMapping("/{id}/retry")
+    public ResponseEntity<Submitted> retry(@PathVariable String id) {
+        jobs.retry(id);
+        return ResponseEntity.accepted().body(new Submitted(id));
+    }
     @GetMapping("/{id}")
     public Job get(@PathVariable String id) { return jobs.get(id); }
 }

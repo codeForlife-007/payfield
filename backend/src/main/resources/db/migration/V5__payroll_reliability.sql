@@ -1,0 +1,2 @@
+ALTER TABLE payroll_job ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE payroll_job ADD COLUMN failure_reason VARCHAR(200);
