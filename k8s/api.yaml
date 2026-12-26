@@ -1,0 +1,149 @@
+{
+  "apiVersion": "apps/v1",
+  "kind": "Deployment",
+  "metadata": {
+    "name": "api"
+  },
+  "spec": {
+    "replicas": 1,
+    "strategy": {
+      "type": "RollingUpdate",
+      "rollingUpdate": {
+        "maxSurge": 1,
+        "maxUnavailable": 0
+      }
+    },
+    "selector": {
+      "matchLabels": {
+        "app": "api"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "app": "api"
+        }
+      },
+      "spec": {
+        "containers": [
+          {
+            "name": "api",
+            "image": "payfield-api:v2",
+            "ports": [
+              {
+                "name": "http",
+                "containerPort": 8080
+              },
+              {
+                "name": "management",
+                "containerPort": 9091
+              }
+            ],
+            "env": [
+              {
+                "name": "SPRING_PROFILES_ACTIVE",
+                "value": "postgres"
+              },
+              {
+                "name": "KAFKA_BOOTSTRAP_SERVERS",
+                "value": "kafka:9092"
+              },
+              {
+                "name": "SPRING_DATA_REDIS_HOST",
+                "value": "redis"
+              },
+              {
+                "name": "SERVER_ADDRESS",
+                "value": "0.0.0.0"
+              },
+              {
+                "name": "MANAGEMENT_SERVER_ADDRESS",
+                "value": "0.0.0.0"
+              },
+              {
+                "name": "MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED",
+                "value": "true"
+              },
+              {
+                "name": "DB_URL",
+                "value": "jdbc:postgresql://db:5432/payroll"
+              },
+              {
+                "name": "DB_USER",
+                "value": "payroll"
+              },
+              {
+                "name": "PAYFIELD_SECURE_COOKIE",
+                "value": "false"
+              },
+              {
+                "name": "DB_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "payfield-runtime",
+                    "key": "DB_PASSWORD",
+                    "optional": false
+                  }
+                }
+              },
+              {
+                "name": "PAYFIELD_ADMIN_EMAIL",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "payfield-runtime",
+                    "key": "PAYFIELD_ADMIN_EMAIL",
+                    "optional": true
+                  }
+                }
+              },
+              {
+                "name": "PAYFIELD_ADMIN_PASSWORD",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "payfield-runtime",
+                    "key": "PAYFIELD_ADMIN_PASSWORD",
+                    "optional": true
+                  }
+                }
+              }
+            ],
+            "resources": {
+              "requests": {
+                "cpu": "250m",
+                "memory": "384Mi"
+              },
+              "limits": {
+                "cpu": "2",
+                "memory": "1Gi"
+              }
+            },
+            "imagePullPolicy": "IfNotPresent",
+            "startupProbe": {
+              "httpGet": {
+                "path": "/actuator/health/liveness",
+                "port": 9091
+              },
+              "periodSeconds": 5,
+              "failureThreshold": 60
+            },
+            "readinessProbe": {
+              "httpGet": {
+                "path": "/actuator/health/readiness",
+                "port": 9091
+              },
+              "periodSeconds": 10
+            },
+            "livenessProbe": {
+              "httpGet": {
+                "path": "/actuator/health/liveness",
+                "port": 9091
+              },
+              "periodSeconds": 10,
+              "initialDelaySeconds": 15
+            }
+          }
+        ]
+      }
+    }
+  }
+}

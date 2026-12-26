@@ -1,0 +1,50 @@
+{
+  "apiVersion": "kustomize.config.k8s.io/v1beta1",
+  "kind": "Kustomization",
+  "namespace": "payfield",
+  "resources": [
+    "namespace.yaml",
+    "postgres-storage.yaml",
+    "postgres.yaml",
+    "redis.yaml",
+    "kafka-storage.yaml",
+    "kafka.yaml",
+    "api.yaml",
+    "web.yaml",
+    "prometheus.yaml",
+    "grafana.yaml",
+    "db-service.yaml",
+    "redis-service.yaml",
+    "kafka-service.yaml",
+    "api-service.yaml",
+    "web-service.yaml",
+    "prometheus-service.yaml",
+    "grafana-service.yaml"
+  ],
+  "configMapGenerator": [
+    {
+      "name": "prometheus-config",
+      "files": [
+        "prometheus.yml=config/prometheus.yml"
+      ]
+    },
+    {
+      "name": "grafana-datasource",
+      "files": [
+        "prometheus.yml=config/datasource.yml"
+      ]
+    },
+    {
+      "name": "grafana-provider",
+      "files": [
+        "dashboards.yml=config/provider.yml"
+      ]
+    },
+    {
+      "name": "grafana-dashboard",
+      "files": [
+        "payfield.json=config/payfield.json"
+      ]
+    }
+  ]
+}
