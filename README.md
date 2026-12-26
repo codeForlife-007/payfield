@@ -112,3 +112,8 @@ Run docker compose up --build -d to start Payfield, Prometheus and Grafana.
 - The API management endpoint is available inside Compose on port 9091. A host-run API uses its local management address.
 
 The dashboard uses a 15-second scrape interval. Generate payroll activity to populate processing charts.
+## Planned automated image releases
+
+- Build and test the API image in CI, tag it with the Git commit SHA, and publish it to GHCR.
+- Update the Kubernetes deployment image through the release pipeline and verify rollout status.
+- Retain previous image versions for rollback.
