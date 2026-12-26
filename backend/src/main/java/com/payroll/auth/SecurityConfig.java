@@ -82,7 +82,12 @@ class SecurityConfig {
                     "/api/v1/payroll").authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/v1/leaves").authenticated()
                 .requestMatchers("/api/v1/**").hasAnyRole("ADMIN", "HR")
-                .requestMatchers("/actuator/health", "/actuator/prometheus").permitAll()
+                .requestMatchers("/actuator/health/**",
+                                 "/actuator/prometheus",
+                                 "/swagger-ui.html",
+                                 "/swagger-ui/**",
+                                 "/v3/api-docs/**"
+                ).permitAll()
                 .anyRequest().denyAll())
             .exceptionHandling(e -> e.authenticationEntryPoint(unauthorized).accessDeniedHandler(forbidden))
             .oauth2ResourceServer(o -> o.authenticationEntryPoint(unauthorized).accessDeniedHandler(forbidden)
