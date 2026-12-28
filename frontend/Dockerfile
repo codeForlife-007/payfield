@@ -2,7 +2,9 @@ FROM node:24-alpine AS build
 WORKDIR /build
 COPY package*.json ./
 RUN npm ci
+COPY public public
 COPY src src
+COPY public public
 COPY index.html tsconfig.json vite.config.ts ./
 RUN npm run build
 FROM nginx:alpine

@@ -28,7 +28,7 @@
         "containers": [
           {
             "name": "api",
-            "image": "payfield-api:v2",
+            "image": "payfield-api:v4",
             "ports": [
               {
                 "name": "http",

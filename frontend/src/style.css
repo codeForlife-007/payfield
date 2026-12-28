@@ -596,6 +596,8 @@ summary:focus-visible {
 
 .field input[type="date"],
 .field input[type="month"] {
+  display: flex;
+  align-items: center;
   padding-right: 10px;
   cursor: text;
 }
