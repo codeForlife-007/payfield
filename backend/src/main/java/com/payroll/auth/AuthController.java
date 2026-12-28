@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import java.time.Duration;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -31,6 +32,11 @@ class AuthController {
     AuthController(AuthService auth, @Value("${payfield.secure-cookie:true}") boolean secure) {
         this.auth = auth;
         this.secure = secure;
+    }
+
+    @GetMapping("/users")
+    List<AccountRepository.UserSummary> list() {
+        return auth.list();
     }
 
     @PostMapping("/users")

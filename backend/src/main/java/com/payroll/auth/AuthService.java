@@ -32,10 +32,16 @@ class AuthService {
         this.dummyHash = passwords.encode(UUID.randomUUID().toString());
     }
 
+    List<AccountRepository.UserSummary> list() {
+        return accounts.list();
+    }
+
     void create(String email, String password, String role, Long employeeId) {
         if (password.isBlank() || password.length() < 12 || password.getBytes(StandardCharsets.UTF_8).length > 72
+                || !password.matches("[\\x20-\\x7E]+")
                 || ("EMPLOYEE".equals(role) && employeeId == null)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Check password length and employee link");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "Check password rules (12-72 standard letters, numbers, or symbols, no emojis) and employee link");
         }
         accounts.create(email.toLowerCase(Locale.ROOT), passwords.encode(password), role, employeeId);
     }

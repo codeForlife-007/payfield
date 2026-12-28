@@ -19,10 +19,13 @@ function publish(value: Session | null) {
   events.dispatchEvent(new Event("session"));
 }
 async function send(action: string, body?: unknown) {
+  const hasBody = body !== undefined;
   const response = await fetch("/api/v1/auth/" + action, {
     method: "POST",
-    headers: { "X-Payfield": "1", "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    headers: hasBody
+      ? { "X-Payfield": "1", "Content-Type": "application/json" }
+      : { "X-Payfield": "1" },
+    body: hasBody ? JSON.stringify(body) : undefined,
   });
   if (!response.ok) {
     if (response.status === 401)

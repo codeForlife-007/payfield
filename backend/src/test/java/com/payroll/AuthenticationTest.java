@@ -41,9 +41,18 @@ class AuthenticationTest extends ApiTest {
             {"email":"hr@example.test","password":"Example-password-2026","role":"HR"}
             """;
         mvc.perform(post("/api/v1/users").header("Authorization", admin).contentType("application/json")
+            .content("""
+                {"email":"emoji@example.test","password":"Example-password😊","role":"HR"}
+                """)).andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/users").header("Authorization", admin).contentType("application/json")
             .content(account)).andExpect(status().isCreated());
+        mvc.perform(get("/api/v1/users").header("Authorization", admin))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].email").exists())
+            .andExpect(jsonPath("$[0].passwordHash").doesNotExist());
         String hr = bearer(login("hr@example.test"));
         mvc.perform(get("/api/v1/employees").header("Authorization", hr)).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/users").header("Authorization", hr)).andExpect(status().isForbidden());
         mvc.perform(post("/api/v1/users").header("Authorization", hr).contentType("application/json")
             .content(account)).andExpect(status().isForbidden());
     }
