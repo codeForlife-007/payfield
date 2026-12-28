@@ -1,6 +1,7 @@
 package com.payroll.auth;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 class AccountRepository {
     record Account(long id, String email, String passwordHash, String role, Long employeeId, boolean enabled) {}
+    record UserSummary(long id, String email, String role, Long employeeId, String employeeName, boolean enabled) {}
     record Session(UUID id, long userId, java.time.OffsetDateTime expiresAt) {}
 
     private final JdbcClient db;
@@ -25,6 +27,15 @@ class AccountRepository {
     void create(String email, String hash, String role, Long employeeId) {
         db.sql("INSERT INTO app_user(email,password_hash,role,employee_id) VALUES (?,?,?,?)")
             .param(email).param(hash).param(role).param(employeeId).update();
+    }
+
+    List<UserSummary> list() {
+        return db.sql("""
+            SELECT u.id, u.email, u.role, u.employee_id, e.name AS employee_name, u.enabled
+            FROM app_user u
+            LEFT JOIN employee e ON e.id = u.employee_id
+            ORDER BY u.id
+            """).query(UserSummary.class).list();
     }
 
     Optional<Account> find(String email) {

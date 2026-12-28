@@ -49,6 +49,8 @@ class PayrollTest extends ApiTest {
         long approved = db.sql("SELECT MAX(id) FROM leave_request").query(Long.class).single();
         mvc.perform(patch("/api/v1/leaves/" + approved + "?decision=APPROVED").header("Authorization", admin)).andExpect(status().isOk());
         mvc.perform(put("/api/v1/attendance/" + employeeId + "?date=2026-01-02&status=PRESENT").header("Authorization", admin)).andExpect(status().isConflict());
+        mvc.perform(put("/api/v1/attendance/" + employeeId + "?date=2026-01-02&status=ABSENT").header("Authorization", admin)).andExpect(status().isConflict());
+        mvc.perform(get("/api/v1/attendance?date=2026-01-02").header("Authorization", admin)).andExpect(jsonPath("$[-1].status").value("ON_LEAVE"));
         mvc.perform(get("/api/v1/attendance?date=2026-01-01").header("Authorization", admin)).andExpect(jsonPath("$[-1].status").value("PRESENT"));
         mvc.perform(get("/api/v1/leaves").header("Authorization", admin)).andExpect(jsonPath("$[0].status").value("APPROVED"));
         mvc.perform(patch("/api/v1/leaves/" + approved + "?decision=REJECTED").header("Authorization", admin)).andExpect(status().isConflict());

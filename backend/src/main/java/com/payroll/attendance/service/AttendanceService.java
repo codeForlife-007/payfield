@@ -33,7 +33,7 @@ public class AttendanceService {
     @Transactional
     public void mark(long id, LocalDate date, AttendanceStatus status) {
         employees.acquire(id);
-        if (status == AttendanceStatus.PRESENT && leaves.isApproved(id, date)) {
+        if (leaves.isApproved(id, date)) {
             throw new ResponseStatusException(CONFLICT, "Leave already approved for this date");
         }
         attendance.save(id, date, status);
