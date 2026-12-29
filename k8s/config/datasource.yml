@@ -8,6 +8,19 @@
       "access": "proxy",
       "url": "http://prometheus:9090",
       "isDefault": true
+    },
+    {
+      "name": "Tempo",
+      "uid": "payfield-tempo",
+      "type": "tempo",
+      "access": "proxy",
+      "url": "http://tempo:3200",
+      "jsonData": {
+        "httpMethod": "GET",
+        "tracesToMetrics": {
+          "datasourceUid": "payfield-prometheus"
+        }
+      }
     }
   ]
 }

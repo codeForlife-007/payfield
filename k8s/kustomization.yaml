@@ -12,6 +12,7 @@
     "api.yaml",
     "web.yaml",
     "prometheus.yaml",
+    "tempo.yaml",
     "grafana.yaml",
     "db-service.yaml",
     "redis-service.yaml",
@@ -19,6 +20,7 @@
     "api-service.yaml",
     "web-service.yaml",
     "prometheus-service.yaml",
+    "tempo-service.yaml",
     "grafana-service.yaml"
   ],
   "configMapGenerator": [
@@ -26,6 +28,12 @@
       "name": "prometheus-config",
       "files": [
         "prometheus.yml=config/prometheus.yml"
+      ]
+    },
+    {
+      "name": "tempo-config",
+      "files": [
+        "tempo.yml=config/tempo.yml"
       ]
     },
     {
