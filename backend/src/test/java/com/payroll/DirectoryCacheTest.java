@@ -33,6 +33,8 @@ import static org.junit.jupiter.api.Assertions.*;
     "management.opentelemetry.tracing.export.otlp.enabled=false",
     "spring.datasource.url=jdbc:h2:mem:directory;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE",
     "spring.datasource.username=sa", "spring.datasource.password=",
+    "spring.data.redis.connect-timeout=5s",
+    "spring.data.redis.timeout=5s",
     "PAYFIELD_ADMIN_EMAIL=", "PAYFIELD_ADMIN_PASSWORD="
 })
 class DirectoryCacheTest {
@@ -78,6 +80,7 @@ class DirectoryCacheTest {
         long initialHits = directoryCache.getStatistics().getHits();
         var first = service.list();
         assertEquals("Alice", first.get(0).name());
+        assertTrue(cache.hasKey(key), "First read must populate Redis key");
         assertEquals(first, service.list());
         assertEquals(initialMisses + 1, directoryCache.getStatistics().getMisses(), "First read must miss");
         assertEquals(initialHits + 1, directoryCache.getStatistics().getHits(), "Repeated read must hit");

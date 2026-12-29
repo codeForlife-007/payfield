@@ -1,9 +1,8 @@
-import { useEffect, useState } from "react";
+import { MonthPicker } from "../../shared/MonthPicker";
 import { PayrollRun } from "./PayrollRun";
 import { Table } from "../../shared/Table";
 import type { Pay } from "../../api";
 import { money } from "../../shared/format";
-import { validateMonth } from "../../shared/validation";
 
 type Props = {
   personal: boolean;
@@ -19,13 +18,6 @@ const SALARY_TYPE_LABELS: Record<string, string> = {
 };
 
 export function PayrollPage({ personal, month, setMonth, pay, empty }: Props) {
-  const [draftMonth, setDraftMonth] = useState(month);
-  const [monthError, setMonthError] = useState("");
-
-  useEffect(() => {
-    setDraftMonth(month);
-  }, [month]);
-
   return (
     <>
       <div className="toolbar">
@@ -40,25 +32,7 @@ export function PayrollPage({ personal, month, setMonth, pay, empty }: Props) {
 
         <div className="field">
           <label htmlFor="payroll-month">Preview month</label>
-          <input
-            id="payroll-month"
-            type="month"
-            value={draftMonth}
-            aria-invalid={Boolean(monthError)}
-            aria-describedby={monthError ? "payroll-month-error" : undefined}
-            onChange={(e) => {
-              const next = e.target.value;
-              setDraftMonth(next);
-              const error = validateMonth(next);
-              setMonthError(error ?? "");
-              if (!error) setMonth(next);
-            }}
-          />
-          {monthError && (
-            <p id="payroll-month-error" className="field-error" role="alert">
-              {monthError}
-            </p>
-          )}
+          <MonthPicker id="payroll-month" value={month} onChange={setMonth} />
         </div>
       </div>
 

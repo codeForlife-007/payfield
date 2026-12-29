@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { DatePicker } from "../../shared/DatePicker";
 import { Select } from "../../shared/Select";
 import { Table } from "../../shared/Table";
 import type { Employee, Leave, Save } from "../../api";
@@ -106,13 +107,12 @@ export function LeavePage({ personal, employees, leaves, save }: Props) {
 
         <div className="field">
           <label htmlFor="leave-date">Leave date</label>
-          <input
+          <DatePicker
             id="leave-date"
-            type="date"
             name="date"
             defaultValue={today}
-            aria-invalid={Boolean(errors.date)}
-            aria-describedby={errors.date ? "leave-date-error" : undefined}
+            invalid={Boolean(errors.date)}
+            describedBy={errors.date ? "leave-date-error" : undefined}
             onChange={() =>
               errors.date && setErrors((prev) => ({ ...prev, date: undefined }))
             }
