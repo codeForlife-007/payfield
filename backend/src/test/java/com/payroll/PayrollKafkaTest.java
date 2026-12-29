@@ -25,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @Testcontainers
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @SpringBootTest(properties = {
+    "management.opentelemetry.tracing.export.otlp.enabled=false",
     "spring.datasource.url=jdbc:h2:mem:kafka;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE",
     "spring.datasource.username=sa", "spring.datasource.password=",
     "spring.data.redis.port=1", "PAYFIELD_ADMIN_EMAIL=", "PAYFIELD_ADMIN_PASSWORD="
@@ -39,6 +40,7 @@ class PayrollKafkaTest {
     }
 
     @Autowired io.micrometer.core.instrument.MeterRegistry meters;
+    @Autowired io.micrometer.tracing.Tracer tracer;
     @Autowired PayrollJobRepository repository;
     @Autowired PayrollJobs worker;
     @Autowired TransactionTemplate transactions;
@@ -60,6 +62,7 @@ class PayrollKafkaTest {
         assertEquals(new BigDecimal("1000.00"), result.get(0).gross());
         assertTrue(meters.get("payfield.payroll.processing").tag("outcome", "completed").timer().count() > 0);
         assertNotNull(meters.find("payfield.payroll.outbox.pending").gauge());
+        assertNotNull(tracer, "OpenTelemetry Tracer bean must be auto-configured");
     }
     @Test
     void failedJobIsDeadLetteredAndCanBeReprocessed() {

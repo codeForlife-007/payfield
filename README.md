@@ -112,6 +112,15 @@ Run docker compose up --build -d to start Payfield, Prometheus and Grafana.
 - The API management endpoint is available inside Compose on port 9091. A host-run API uses its local management address.
 
 The dashboard uses a 15-second scrape interval. Generate payroll activity to populate processing charts.
+
+### Distributed tracing (OpenTelemetry + Grafana Tempo)
+
+Payfield uses Spring Boot OpenTelemetry tracing (`spring-boot-starter-opentelemetry`) exporting traces over OTLP HTTP to **Grafana Tempo** (`http://tempo:4318/v1/traces` in Compose/Kubernetes).
+
+- Kafka producer and listener observations are enabled so trace context propagates from HTTP requests through the outbox relay to payroll workers.
+- `PayrollJobs.process` records a `payroll.job.process` span with `payroll.job.id` and `outcome`, correlating `traceId` and `spanId` into structured JSON logs.
+- In Grafana (`http://localhost:3000` in Compose, `http://localhost:13000` in Kubernetes), open **Explore → Tempo** to inspect traces and jump to Prometheus metrics.
+- Local runs (`local` profile) disable OTLP export by default; set `OTEL_TRACING_EXPORT_ENABLED=true` (and optionally `OTEL_EXPORTER_OTLP_ENDPOINT`) to send local traces to Tempo.
 ## Planned automated image releases
 
 - Build and test the API image in CI, tag it with the Git commit SHA, and publish it to GHCR.

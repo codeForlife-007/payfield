@@ -28,7 +28,7 @@
         "containers": [
           {
             "name": "api",
-            "image": "payfield-api:v2",
+            "image": "payfield-api:v5",
             "ports": [
               {
                 "name": "http",
@@ -51,6 +51,14 @@
               {
                 "name": "SPRING_DATA_REDIS_HOST",
                 "value": "redis"
+              },
+              {
+                "name": "OTEL_EXPORTER_OTLP_ENDPOINT",
+                "value": "http://tempo:4318/v1/traces"
+              },
+              {
+                "name": "OTEL_TRACING_EXPORT_ENABLED",
+                "value": "true"
               },
               {
                 "name": "SERVER_ADDRESS",

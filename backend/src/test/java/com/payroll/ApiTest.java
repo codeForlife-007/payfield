@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(properties = {
     "payfield.payroll.messaging-enabled=false",
+    "management.opentelemetry.tracing.export.otlp.enabled=false",
     "spring.datasource.url=${PAYFIELD_TEST_URL:jdbc:h2:mem:test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE}",
     "spring.data.redis.port=1",
     "PAYFIELD_ADMIN_EMAIL=admin@example.test", "PAYFIELD_ADMIN_PASSWORD=Example-password-2026"

@@ -4,6 +4,8 @@ import com.payroll.auth.EmployeeScope;
 import com.payroll.payroll.dto.Breakdown;
 import com.payroll.payroll.repository.PayrollRepository;
 import com.payroll.payroll.service.PayrollCalculator;
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationRegistry;
 import java.time.YearMonth;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -20,11 +22,14 @@ public class PayrollJobs {
     private final PayrollJobRepository jobs;
     private final PayrollRepository payroll;
     private final PayrollMetrics metrics;
+    private final ObservationRegistry observations;
 
-    public PayrollJobs(PayrollJobRepository jobs, PayrollRepository payroll, PayrollMetrics metrics) {
+    public PayrollJobs(PayrollJobRepository jobs, PayrollRepository payroll,
+                       PayrollMetrics metrics, ObservationRegistry observations) {
         this.jobs = jobs;
         this.payroll = payroll;
         this.metrics = metrics;
+        this.observations = observations;
     }
 
     private String scope() {
@@ -48,14 +53,23 @@ public class PayrollJobs {
     @Transactional
     public void process(String id) {
         var sample = metrics.start();
+        var observation = Observation.createNotStarted("payroll.job.process", observations)
+            .highCardinalityKeyValue("payroll.job.id", id)
+            .start();
         String outcome = "skipped";
-        try {
+        try (var ignored = observation.openScope()) {
             outcome = processJob(id) ? "completed" : "skipped";
+            observation.lowCardinalityKeyValue("outcome", outcome);
         } catch (RuntimeException ex) {
             outcome = "error";
+            observation.lowCardinalityKeyValue("outcome", outcome);
+            observation.error(ex);
             throw ex;
         } finally {
-            metrics.finish(sample, id, outcome);
+            try (var ignored = observation.openScope()) {
+                metrics.finish(sample, id, outcome);
+            }
+            observation.stop();
         }
     }
 

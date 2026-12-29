@@ -30,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @Testcontainers(disabledWithoutDocker = true)
 @SpringBootTest(properties = {
     "payfield.payroll.messaging-enabled=false",
+    "management.opentelemetry.tracing.export.otlp.enabled=false",
     "spring.datasource.url=jdbc:h2:mem:directory;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE",
     "spring.datasource.username=sa", "spring.datasource.password=",
     "PAYFIELD_ADMIN_EMAIL=", "PAYFIELD_ADMIN_PASSWORD="
