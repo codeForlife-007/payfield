@@ -24,7 +24,7 @@
         "containers": [
           {
             "name": "web",
-            "image": "payfield-web:v3",
+            "image": "payfield-web:v4",
             "ports": [
               {
                 "name": "http",

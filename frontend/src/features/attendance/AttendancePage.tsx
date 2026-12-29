@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
+import { DatePicker } from "../../shared/DatePicker";
 import { Table } from "../../shared/Table";
 import type { Attendance, Save } from "../../api";
-import { validateDate } from "../../shared/validation";
 
 type Props = {
   personal: boolean;
@@ -30,13 +29,6 @@ export function AttendancePage({
   save,
   empty,
 }: Props) {
-  const [draftDate, setDraftDate] = useState(date);
-  const [dateError, setDateError] = useState("");
-
-  useEffect(() => {
-    setDraftDate(date);
-  }, [date]);
-
   return (
     <>
       <div className="toolbar">
@@ -51,25 +43,7 @@ export function AttendancePage({
 
         <div className="field">
           <label htmlFor="attendance-date">Work date</label>
-          <input
-            id="attendance-date"
-            type="date"
-            value={draftDate}
-            aria-invalid={Boolean(dateError)}
-            aria-describedby={dateError ? "attendance-date-error" : undefined}
-            onChange={(e) => {
-              const next = e.target.value;
-              setDraftDate(next);
-              const error = validateDate(next, "work date");
-              setDateError(error ?? "");
-              if (!error) setDate(next);
-            }}
-          />
-          {dateError && (
-            <p id="attendance-date-error" className="field-error" role="alert">
-              {dateError}
-            </p>
-          )}
+          <DatePicker id="attendance-date" value={date} onChange={setDate} />
         </div>
       </div>
 
