@@ -88,6 +88,10 @@ class PayrollKafkaTest {
                 assertEquals(1, job.results().size());
             });
         } finally {
+            db.sql("DELETE FROM payroll_result WHERE employee_id=?").param(employee).update();
+            db.sql("DELETE FROM employee_salary_history WHERE employee_id=?").param(employee).update();
+            db.sql("DELETE FROM payroll_outbox WHERE job_id=?").param(id).update();
+            db.sql("DELETE FROM payroll_job WHERE id=?").param(id).update();
             db.sql("DELETE FROM employee WHERE id=?").param(employee).update();
         }
     }

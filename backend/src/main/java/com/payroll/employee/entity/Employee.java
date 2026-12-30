@@ -36,6 +36,10 @@ public class Employee {
         this.amount = amount;
     }
 
+    public Long getId() {
+        return id;
+    }
+
     public EmployeeResponse toResponse() {
         return new EmployeeResponse(id, name, workMode, salaryType, amount);
     }

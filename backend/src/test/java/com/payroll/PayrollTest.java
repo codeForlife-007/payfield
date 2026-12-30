@@ -11,6 +11,9 @@ class PayrollTest extends ApiTest {
     @org.springframework.beans.factory.annotation.Autowired
     org.springframework.jdbc.core.simple.JdbcClient db;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    com.payroll.payroll.job.PayrollJobs jobs;
+
     private String admin;
 
     @org.junit.jupiter.api.BeforeEach
@@ -71,5 +74,42 @@ class PayrollTest extends ApiTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.status").value("PENDING"))
             .andExpect(jsonPath("$.month").value("2026-01"));
+    }
+
+    @Test
+    void payrollHistoryPreservesSalaryAfterRateChange() throws Exception {
+        mvc.perform(post("/api/v1/employees").header("Authorization", admin).contentType("application/json").content("""
+            {"name":"History Demo","workMode":"OFFICE","salaryType":"MONTHLY","amount":30000}
+            """)).andExpect(status().isCreated());
+        long employeeId = db.sql("SELECT MAX(id) FROM employee").query(Long.class).single();
+        mvc.perform(put("/api/v1/attendance/" + employeeId + "?date=2026-03-01&status=PRESENT")
+            .header("Authorization", admin)).andExpect(status().isOk());
+
+        var firstResponse = mvc.perform(post("/api/v1/payroll/jobs?month=2026-03")
+            .header("Authorization", admin)).andExpect(status().isAccepted()).andReturn();
+        String firstJob = new tools.jackson.databind.ObjectMapper()
+            .readTree(firstResponse.getResponse().getContentAsString()).get("id").asText();
+        db.sql("UPDATE payroll_job SET status='PROCESSING' WHERE id=?").param(firstJob).update();
+        jobs.process(firstJob);
+
+        // Raise employee salary after job #1 completes
+        db.sql("UPDATE employee SET amount=60000 WHERE id=?").param(employeeId).update();
+        var secondResponse = mvc.perform(post("/api/v1/payroll/jobs?month=2026-03")
+            .header("Authorization", admin)).andExpect(status().isAccepted()).andReturn();
+        String secondJob = new tools.jackson.databind.ObjectMapper()
+            .readTree(secondResponse.getResponse().getContentAsString()).get("id").asText();
+        db.sql("UPDATE payroll_job SET status='PROCESSING' WHERE id=?").param(secondJob).update();
+        jobs.process(secondJob);
+
+        mvc.perform(get("/api/v1/payroll/jobs/" + firstJob).header("Authorization", admin))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.results[-1].id").value(employeeId))
+            .andExpect(jsonPath("$.results[-1].amount").value(30000))
+            .andExpect(jsonPath("$.results[-1].gross").value(1000));
+        mvc.perform(get("/api/v1/payroll/jobs/" + secondJob).header("Authorization", admin))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.results[-1].id").value(employeeId))
+            .andExpect(jsonPath("$.results[-1].amount").value(60000))
+            .andExpect(jsonPath("$.results[-1].gross").value(2000));
     }
 }
