@@ -121,8 +121,29 @@ Payfield uses Spring Boot OpenTelemetry tracing (`spring-boot-starter-openteleme
 - `PayrollJobs.process` records a `payroll.job.process` span with `payroll.job.id` and `outcome`, correlating `traceId` and `spanId` into structured JSON logs.
 - In Grafana (`http://localhost:3000` in Compose, `http://localhost:13000` in Kubernetes), open **Explore → Tempo** to inspect traces and jump to Prometheus metrics.
 - Local runs (`local` profile) disable OTLP export by default; set `OTEL_TRACING_EXPORT_ENABLED=true` (and optionally `PAYFIELD_OTLP_TRACES_ENDPOINT`) to send local traces to Tempo.
-## Planned automated image releases
+## Automated image releases (GHCR)
 
-- Build and test the API image in CI, tag it with the Git commit SHA, and publish it to GHCR.
-- Update the Kubernetes deployment image through the release pipeline and verify rollout status.
-- Retain previous image versions for rollback.
+Pushes to `develop`, `main`, or version tags (`v*`) trigger `.github/workflows/release.yml` (also runnable manually via **Actions → Run workflow**).
+
+- **Verification first:** runs backend `mvnw -B verify`, frontend `npm ci && npm run build`, and `kubectl kustomize` validation on both `k8s/` and `k8s-ghcr/`.
+- **Least-privilege publishing:** uses the built-in `GITHUB_TOKEN` with `packages: write` on the publish job only (PR CI stays `contents: read`).
+- **Published images (immutable Git SHA + channel tags):**
+  - `ghcr.io/codeforlife-007/payfield-api:sha-<7-char>` (and `:develop` / `:main` / `:vX.Y.Z`)
+  - `ghcr.io/codeforlife-007/payfield-web:sha-<7-char>` (and `:develop` / `:main` / `:vX.Y.Z`)
+- **Roll out a released image to Kubernetes (replace `<sha>` with the 7-char tag from the workflow summary):**
+
+```cmd
+kubectl -n payfield set image deployment/api api=ghcr.io/codeforlife-007/payfield-api:sha-<sha>
+kubectl -n payfield set image deployment/web web=ghcr.io/codeforlife-007/payfield-web:sha-<sha>
+kubectl -n payfield rollout status deployment/api
+kubectl -n payfield rollout status deployment/web
+```
+
+- **Rollback to the previous revision:**
+
+```cmd
+kubectl -n payfield rollout undo deployment/api
+kubectl -n payfield rollout undo deployment/web
+```
+
+- Alternatively apply the Kustomize overlay directly with `kubectl apply -k k8s-ghcr`. For private GHCR packages, create a `docker-registry` pull secret and attach `imagePullSecrets` (or mark the package public in GitHub Packages settings).
