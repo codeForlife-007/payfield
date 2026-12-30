@@ -53,7 +53,7 @@
                 "value": "redis"
               },
               {
-                "name": "OTEL_EXPORTER_OTLP_ENDPOINT",
+                "name": "PAYFIELD_OTLP_TRACES_ENDPOINT",
                 "value": "http://tempo:4318/v1/traces"
               },
               {

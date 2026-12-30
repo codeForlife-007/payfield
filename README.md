@@ -120,7 +120,7 @@ Payfield uses Spring Boot OpenTelemetry tracing (`spring-boot-starter-openteleme
 - Kafka producer and listener observations are enabled so trace context propagates from HTTP requests through the outbox relay to payroll workers.
 - `PayrollJobs.process` records a `payroll.job.process` span with `payroll.job.id` and `outcome`, correlating `traceId` and `spanId` into structured JSON logs.
 - In Grafana (`http://localhost:3000` in Compose, `http://localhost:13000` in Kubernetes), open **Explore → Tempo** to inspect traces and jump to Prometheus metrics.
-- Local runs (`local` profile) disable OTLP export by default; set `OTEL_TRACING_EXPORT_ENABLED=true` (and optionally `OTEL_EXPORTER_OTLP_ENDPOINT`) to send local traces to Tempo.
+- Local runs (`local` profile) disable OTLP export by default; set `OTEL_TRACING_EXPORT_ENABLED=true` (and optionally `PAYFIELD_OTLP_TRACES_ENDPOINT`) to send local traces to Tempo.
 ## Planned automated image releases
 
 - Build and test the API image in CI, tag it with the Git commit SHA, and publish it to GHCR.
