@@ -94,12 +94,14 @@ The worker records each processing attempt. Kafka retries a failed delivery twic
 Use **Retry job** on the Payroll screen after correcting the underlying data. The retry endpoint resets the failed job and its outbox entry so the worker can process it again. The dead-letter record remains available for inspection.
 
 `POST /api/v1/payroll/jobs/{id}/retry` returns HTTP 202 for a failed job. A job can show PROCESSING while a delivery is being retried. A worker restart can resume processing on redelivery.
-### Payroll result data modeling (planned)
+### Payroll result data modeling (normalized schema)
 
-- Review payroll result normalization and employee references.
-- Preserve salary, attendance and calculation snapshots for historical jobs.
-- Evaluate salary history and payroll periods before introducing uniqueness rules for finalized payroll.
-- Add migration and regression tests for historical results when implementing this feature.
+Implemented in Flyway migration `V7__payroll_normalization.sql` (preserving backwards-compatible API responses):
+
+- **`payroll_period`**: normalizes `pay_month` (`UNIQUE`) and tracks lifecycle state (`DRAFT` / `FINALIZED`, `created_at`, `finalized_at`). `payroll_job` references `period_id`.
+- **`employee_salary_history`**: stores immutable pay-rate versions (`employee_id` FK, `salary_type`, `amount`, `effective_from`, `created_at`) so salary updates never overwrite historical payroll results.
+- **`payroll_result`**: normalized to 3NF with strict FKs to `payroll_job(id)`, `employee(id)`, and `employee_salary_history(id)` — eliminating repeated employee names, salary types, and rates while preserving exact historical pay calculations.
+- **Auditing timestamps**: `created_at` / `updated_at` on `employee` and `created_at` across payroll history tables.
 ## Observability stack
 
 Run docker compose up --build -d to start Payfield, Prometheus and Grafana.
