@@ -149,3 +149,11 @@ kubectl -n payfield rollout undo deployment/web
 ```
 
 - Alternatively apply the Kustomize overlay directly with `kubectl apply -k k8s-ghcr`. For private GHCR packages, create a `docker-registry` pull secret and attach `imagePullSecrets` (or mark the package public in GitHub Packages settings).
+
+## AWS deployment
+
+See [aws/README.md](aws/README.md) for deploying the full Payfield stack to **Amazon EC2 (`t3.medium`) + Amazon RDS PostgreSQL (`db.t4g.micro`)** using [compose.aws.yaml](compose.aws.yaml) and automated GitHub Actions CD ([.github/workflows/deploy-aws.yml](.github/workflows/deploy-aws.yml)).
+
+- Pulls immutable `sha-<7-char>` images from GHCR with no builds on EC2.
+- Exposes only port `80` publicly; Grafana (`3000`), Prometheus (`9090`), and Tempo (`3200`/`4318`) bind to `127.0.0.1` for safe SSH tunneling.
+- Automated CD is guarded by repository variable `AWS_DEPLOY_ENABLED=true` and runs post-deploy smoke checks (`/`, `/api/v1/employees`, `/swagger-ui.html`).

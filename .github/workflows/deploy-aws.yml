@@ -1,0 +1,96 @@
+name: Deploy to AWS EC2
+
+on:
+  workflow_run:
+    workflows:
+      - Release images to GHCR
+    branches:
+      - develop
+      - main
+    types:
+      - completed
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "GHCR image tag to deploy (e.g. sha-d8809ae or develop)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aws-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Pull GHCR images and roll out on EC2
+    runs-on: ubuntu-latest
+    if: >-
+      vars.AWS_DEPLOY_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+
+    steps:
+      - name: Determine immutable image tag
+        id: tag
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ inputs.image_tag }}" ]; then
+            TAG="${{ inputs.image_tag }}"
+          elif [ "${{ github.event_name }}" = "workflow_run" ]; then
+            SHORT_SHA=$(echo "${{ github.event.workflow_run.head_sha }}" | cut -c1-7)
+            TAG="sha-${SHORT_SHA}"
+          else
+            SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
+            TAG="sha-${SHORT_SHA}"
+          fi
+          echo "value=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "Deploying image tag: ${TAG}"
+
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.AWS_EC2_HOST }}
+          username: ${{ secrets.AWS_EC2_USER }}
+          key: ${{ secrets.AWS_EC2_SSH_KEY }}
+          script_stop: true
+          script: |
+            set -euo pipefail
+            cd /opt/payfield
+
+            # Update IMAGE_TAG in .env atomically without touching secrets
+            if grep -q '^IMAGE_TAG=' .env; then
+              sed -i 's/^IMAGE_TAG=.*/IMAGE_TAG=${{ steps.tag.outputs.value }}/' .env
+            else
+              printf '\nIMAGE_TAG=%s\n' '${{ steps.tag.outputs.value }}' >> .env
+            fi
+
+            docker compose -f compose.aws.yaml pull api web
+            docker compose -f compose.aws.yaml up -d --remove-orphans
+            # Refresh Nginx upstream DNS after api container recreation
+            docker compose -f compose.aws.yaml restart web
+
+            # Smoke checks
+            curl --retry 24 --retry-all-errors --retry-delay 5 -fsS http://127.0.0.1/ > /dev/null
+            STATUS=$(curl --retry 24 --retry-all-errors --retry-delay 5 -s -o /dev/null -w '%{http_code}' http://127.0.0.1/api/v1/employees)
+            echo "GET /api/v1/employees -> HTTP ${STATUS}"
+            test "${STATUS}" = "401"
+
+            SWAGGER=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1/swagger-ui.html)
+            echo "GET /swagger-ui.html -> HTTP ${SWAGGER}"
+            test "${SWAGGER}" = "200" -o "${SWAGGER}" = "302"
+
+            docker image prune -f > /dev/null || true
+
+      - name: Write deployment summary
+        run: |
+          {
+            echo "### Deployed Payfield to AWS EC2"
+            echo ""
+            echo "- **Image tag:** \`${{ steps.tag.outputs.value }}\`"
+            echo "- **API:** \`ghcr.io/codeforlife-007/payfield-api:${{ steps.tag.outputs.value }}\`"
+            echo "- **Web:** \`ghcr.io/codeforlife-007/payfield-web:${{ steps.tag.outputs.value }}\`"
+            echo "- **Smoke checks:** \`/\` (200), \`/api/v1/employees\` (401), \`/swagger-ui.html\` (200/302)"
+            echo ""
+            echo "To roll back, run **Actions -> Deploy to AWS EC2 -> Run workflow** with a previous \`sha-<7-char>\` tag."
+          } >> "$GITHUB_STEP_SUMMARY"
